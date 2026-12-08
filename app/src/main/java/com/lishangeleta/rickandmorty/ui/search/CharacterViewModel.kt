@@ -1,39 +1,24 @@
-package com.lishangeleta.rickandmorty
+package com.lishangeleta.rickandmorty.ui.search
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lishangeleta.rickandmorty.data.ApiCharacterRepository
-import com.lishangeleta.rickandmorty.data.Character
-import com.lishangeleta.rickandmorty.data.CharacterRepository
+import com.lishangeleta.rickandmorty.data.model.Character
+import com.lishangeleta.rickandmorty.data.repository.CharacterRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-data class SearchUiState(
-    val query: String = "",
-    val status: String = "",
-    val characters: List<Character> = emptyList(),
-    val total: Int = 0,
-    val loading: Boolean = true,
-    val error: String? = null,
-    val page: Int = 0,
-    val hasNext: Boolean = false,
-    val selected: Character? = null,
-)
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 
-class CharacterViewModel(
+@HiltViewModel
+class CharacterViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val repository: CharacterRepository,
 ) : ViewModel() {
-    constructor(savedStateHandle: SavedStateHandle) : this(savedStateHandle, ApiCharacterRepository())
-
     private val mutableState = MutableStateFlow(SearchUiState(
         query = savedStateHandle["query"] ?: "",
         status = savedStateHandle["status"] ?: "",
@@ -88,10 +73,10 @@ class CharacterViewModel(
                 val result = repository.search(snapshot.query, snapshot.status, page)
                 // Also guards against a repository implementation which ignores cancellation.
                 if (requestGeneration != generation) return@launch
-                val characters = if (page == 1) result.characters else snapshot.characters + result.characters
+                val characters = if (page == 1) result.results else snapshot.characters + result.results
                 mutableState.value = state.value.copy(
-                    characters = characters.distinctBy { it.id }, total = result.total,
-                    loading = false, page = page, hasNext = result.hasNext,
+                    characters = characters.distinctBy { it.id }, total = result.info.count,
+                    loading = false, page = page, hasNext = result.info.next != null,
                     selected = state.value.selected ?: characters.find { it.id == restoredSelection },
                 )
             } catch (cancelled: CancellationException) {
@@ -105,9 +90,3 @@ class CharacterViewModel(
     }
 }
 
-/** A stable UTC calendar date avoids device time zones shifting the API's date. */
-fun formatCreatedDate(value: String, locale: Locale = Locale.getDefault()): String = try {
-    DateTimeFormatter.ofPattern("MMMM d, yyyy", locale).withZone(ZoneOffset.UTC).format(Instant.parse(value))
-} catch (_: Exception) {
-    "Unknown date"
-}
