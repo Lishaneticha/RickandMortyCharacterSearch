@@ -1,15 +1,41 @@
+# Gradle, Kotlin, and generated build output (all modules)
+.gradle/
+.kotlin/
+build/
+.externalNativeBuild/
+.cxx/
+
+# Machine-specific Android SDK settings
+local.properties
+
+# Local Android Studio / IntelliJ state; keep shared project settings
 *.iml
-.gradle
-/local.properties
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/deploymentTargetDropDown.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/shelf/
+
+# Signing keys and local credentials
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
+.env.*
+!.env.example
+
+# Packaged apps, profiling captures, and diagnostic output
+*.apk
+*.aab
+*.hprof
+*.log
+/captures/
+
+# Operating system files
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+Thumbs.db
